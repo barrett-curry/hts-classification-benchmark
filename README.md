@@ -201,6 +201,14 @@ It catches the errors. In the six Claude runs with nobody to ask, every missed p
 
 So the flag is close to complete and far too broad. As it stands, it tells a reviewer almost nothing that "check everything" would not. Narrowing it to assumptions that changed the line chosen is the obvious next step.
 
+## After the study: the rules of interpretation
+
+After the study was run, the classifier's instructions were extended to state the six General Rules of Interpretation, the rules a customs broker applies, and it was asked to name the rule behind each choice. The configuration with Claude Haiku 5.5 and the laptop search model was then run once more on all 64 products, with nobody to ask.
+
+It chose the correct line for 46 of 48 everyday products and 14 of 16 hard ones. Before the change the same configuration gave 47, 47, 47 and 14, 14, 16. The kitchen knife set, missed in one of the three earlier runs, was right. Extra virgin olive oil and the smartwatch, right in all three earlier runs of this configuration, were missed, and both are products that other configurations had missed before.
+
+One run cannot separate that from the variation between runs, so the fair reading is no clear change in either direction. The longer instructions raised the input from about 20,400 to about 22,700 tokens per product. The figures in Experiments 2 to 5 describe the agent as it was before this change.
+
 ## Limits
 
 - **The expected lines were not reviewed by a customs broker.** They were set by reading the schedule and its notes. Two of the hard products, the smartwatch and the phone case, rest on how customs has ruled in the past, as best that is remembered.
@@ -222,7 +230,7 @@ So the flag is close to complete and far too broad. As it stands, it tells a rev
 
 ## Reproducing this
 
-The product sets are in `data/` and every result file is in `results/`. Files with `everything` in the name are the 16 runs of Experiments 2 and 3. Files that start with `baseline` are Experiment 5, and they keep the model's raw reply for every product. The others are the earlier single runs the system was developed against, and `embedding-study.json` is Experiment 1. Each result file records, for every product, the line chosen, the path to it, the reasoning, the assumptions, any question asked and its answer, and the tokens and time used.
+The product sets are in `data/` and every result file is in `results/`. Files with `everything` in the name are the 16 runs of Experiments 2 and 3. The file ending in `rules` is the single run made after the rules of interpretation were added. Files that start with `baseline` are Experiment 5, and they keep the model's raw reply for every product. The others are the earlier single runs the system was developed against, and `embedding-study.json` is Experiment 1. Each result file records, for every product, the line chosen, the path to it, the reasoning, the assumptions, any question asked and its answer, and the tokens and time used.
 
 The code that produced them is in the [Landed](https://github.com/barrett-curry/landed) repository. `npm run embedding-study` runs Experiment 1, `npm run run-study` runs Experiments 2 and 3, and `npm run eval-baselines` runs Experiment 5.
 
