@@ -6,12 +6,13 @@ Barrett Curry. December 2026.
 
 Every product imported into the United States has to be assigned one of about 11,400 tariff lines, and the line sets the duty. This report measures how well software can pick that line from a short product description, using only public data.
 
-Four findings:
+Five findings:
 
 1. **Search alone is not enough.** The best of five embedding models put the correct tariff line first for 15 of 24 everyday products. The smallest put it first for 12.
 2. **An agent that walks the schedule gets most products right.** Reading the schedule one level at a time, the way a customs broker does, the agent chose the correct line for 46 or 47 of 48 everyday products in every one of twelve runs, with nobody answering its questions.
-3. **Once the agent is on top, the embedding model stops mattering.** A model with 4,096 numbers per vector beat a 384 number model clearly on search. Under the agent, the two gave the same accuracy. The small model runs on a laptop and needs a tenth of the storage.
-4. **Hard products are where the reasoning model and the extra sources matter.** On 16 products chosen to be difficult, the stronger reasoning model was right 14 to 16 times and the weaker one 12 to 14. Chapter notes and a web lookup each fixed specific products that failed without them.
+3. **On everyday products, a much simpler method does as well.** One model call choosing from the top 20 search results was right for 46 of 48 with both reasoning models, in one or two seconds where the agent takes 9 to 13. The model with nothing to read was right for 30 to 33 and often gave codes that do not exist.
+4. **Once the agent is on top, the embedding model stops mattering.** A model with 4,096 numbers per vector beat a 384 number model clearly on search. Under the agent, the two gave the same accuracy. The small model runs on a laptop and needs a tenth of the storage.
+5. **Hard products are where the agent, the reasoning model and the extra sources matter.** On 16 products chosen to be difficult, the single call was right 9 to 11 times and the agent 12 to 16. The stronger reasoning model was right 14 to 16 times and the weaker one 12 to 14. Chapter notes and a web lookup each fixed specific products that failed without them.
 
 The agent costs about a third of a cent and 13 seconds per product. That is too slow for a checkout and cheap enough to run once for every product in a catalog.
 
@@ -34,6 +35,8 @@ Five ways of choosing a line, each adding to the one before:
 | Notes | When the agent opens a heading, it is given the section and chapter notes that apply |
 | Lookup | When the product is only a model number or a product name, the agent looks it up on the web |
 | Asking | When a choice depends on a fact the description does not give, the agent asks |
+
+Two simpler methods were scored on the same products, to see whether the agent is needed at all: the reasoning model asked for the code with nothing to read, and the reasoning model shown the top 20 search results and asked to choose one.
 
 The agent is built with LangGraph. The code is in the [Landed](https://github.com/barrett-curry/landed) repository.
 
@@ -136,6 +139,31 @@ These are single runs on the 16 hard products, with Claude Haiku 5.5, the laptop
 - **Lookup.** Without it, a product given as "AQ3366-601" could not be classified at all. With it, the agent identified a leather high top sneaker and classified it correctly. The lookup mattered less for well known product names, which the reasoning model could place from the name alone.
 - **Statistical rows.** A frozen pizza was wrong in four runs out of four. The schedule puts pizza under a line that says only "Other", and the word "pizza" appears one level further down, in rows kept for statistics. Once the agent was shown what those rows name, it chose the correct line.
 
+## Experiment 5: is the agent needed?
+
+The agent makes about six model calls per product. To see what those calls buy, two simpler methods were scored on the same 64 products, one run each.
+
+- **The model alone.** The reasoning model is given the product and asked for the eight digit code, with nothing to read.
+- **Choosing from search.** The reasoning model is shown the top 20 search results, each with its code and full description, and asked to choose one. It may give a different code if none of them fits.
+
+Correct tariff lines:
+
+| Method | Reasoning model | Search model | 48 everyday products | 16 hard products |
+|---|---|---|---|---|
+| The model alone | Claude Haiku 5.5 | none | 33 | 8 |
+| The model alone | Qwen4-35B-A3B | none | 30 | 4 |
+| Choosing from search | Claude Haiku 5.5 | MiniLM, laptop | 46 | 11 |
+| Choosing from search | Qwen4-35B-A3B | Qwen3-Embedding-8B | 46 | 9 |
+| Agent, nobody to ask, three runs | Claude Haiku 5.5 | MiniLM, laptop | 47, 47, 47 | 14, 14, 16 |
+| Agent, nobody to ask, three runs | Qwen4-35B-A3B | Qwen3-Embedding-8B | 46, 47, 46 | 14, 12, 14 |
+
+- **The model alone knows the heading and not the line.** Claude named the correct four digit heading for all 48 everyday products and the correct line for 33. Of its 64 answers, 14 were codes that do not exist in the schedule. Qwen4 gave 12 codes that do not exist, and for 13 products it gave no answer: it used up its output limit while reasoning and never replied. Those 13 are counted as wrong.
+- **On everyday products, choosing from search matches the agent.** It was right for 46 of 48 with both models, against 46 or 47 for the agent. The correct line was among the 20 results for 45 products with the small search model and 46 with the large one, so at this depth the two search models are again hard to tell apart. It takes one model call and one to two seconds, against six calls and 9 to 13 seconds.
+- **On hard products the agent is ahead by three to five.** The correct line was among the 20 results for only 9 of 16 with either search model. With both models the single call missed three products that Experiment 4 traced to something only the agent is given. The bare model number needs the web lookup. The leather high top sneaker was put under sports footwear both times, with the correct line in front of the model, because the chapter note was not. The frozen pizza is named only in the statistical rows.
+- **The model sometimes answered from memory.** When the correct line was not among the results, Claude still gave it for 6 products and Qwen4 for 2.
+
+So the agent is not needed for everyday goods described in plain words. Search and one model call are as accurate and several times faster. What the agent adds is accuracy on goods given by model number or governed by a note, the ability to ask, which took three of four configurations to 48 of 48 in Experiment 3, and a record of the path taken, the notes read and the assumptions made. A single code comes with none of that.
+
 ## Which products fail
 
 Across the twelve runs with nobody to ask, twelve products were missed at least once:
@@ -180,7 +208,8 @@ So the flag is close to complete and far too broad. As it stands, it tells a rev
 - **The everyday sets lean easy.** They are products whose correct line could be confirmed from the wording of the schedule, which favors goods the schedule names plainly.
 - **Experiment 1 used only the 24 development products.** The embedding model was chosen on the same products it was scored on.
 - **The simulated importer knows the answer.** It is given the text of the correct line, so its answers are better than a real importer's would be.
-- **Experiment 4 is single runs.** Run to run variation on the hard set is about two products.
+- **Experiments 4 and 5 are single runs.** Run to run variation on the hard set is about two products. Choosing from search was run for two of the four pairings of reasoning model and search model.
+- **Qwen4 alone was cut off by an output limit.** It gave no answer for 13 products because it ran out of room while reasoning. A higher limit might have recovered some of them.
 - **Duty stops at the base rate.** Additional tariffs under Section 301, Section 232 and the reciprocal tariff orders are outside this work.
 
 ## What would come next
@@ -189,12 +218,13 @@ So the flag is close to complete and far too broad. As it stands, it tells a rev
 - **Ten digit codes.** The agent stops at the eight digits that set the duty. A customs filing needs ten.
 - **A larger product set reviewed by a broker.**
 - **A narrower assumption flag,** as described above.
+- **Choosing when to use the agent.** If one call is as good on everyday goods, the agent could be kept for the goods that call is likely to get wrong. Telling those apart in advance is untested.
 
 ## Reproducing this
 
-The product sets are in `data/` and every result file is in `results/`. Files with `everything` in the name are the 16 runs of Experiments 2 and 3. The others are the earlier single runs the system was developed against, and `embedding-study.json` is Experiment 1. Each result file records, for every product, the line chosen, the path to it, the reasoning, the assumptions, any question asked and its answer, and the tokens and time used.
+The product sets are in `data/` and every result file is in `results/`. Files with `everything` in the name are the 16 runs of Experiments 2 and 3. Files that start with `baseline` are Experiment 5, and they keep the model's raw reply for every product. The others are the earlier single runs the system was developed against, and `embedding-study.json` is Experiment 1. Each result file records, for every product, the line chosen, the path to it, the reasoning, the assumptions, any question asked and its answer, and the tokens and time used.
 
-The code that produced them is in the [Landed](https://github.com/barrett-curry/landed) repository. `npm run embedding-study` runs Experiment 1, and `npm run run-study` runs Experiments 2 and 3.
+The code that produced them is in the [Landed](https://github.com/barrett-curry/landed) repository. `npm run embedding-study` runs Experiment 1, `npm run run-study` runs Experiments 2 and 3, and `npm run eval-baselines` runs Experiment 5.
 
 ## Acknowledgments
 
