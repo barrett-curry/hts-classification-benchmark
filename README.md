@@ -210,7 +210,7 @@ So the flag is close to complete and far too broad. As it stands, it tells a rev
 - **The simulated importer knows the answer.** It is given the text of the correct line, so its answers are better than a real importer's would be.
 - **Experiments 4 and 5 are single runs.** Run to run variation on the hard set is about two products. Choosing from search was run for two of the four pairings of reasoning model and search model.
 - **Qwen4 alone was cut off by an output limit.** It gave no answer for 13 products because it ran out of room while reasoning. A higher limit might have recovered some of them.
-- **Duty stops at the base rate.** Additional tariffs under Section 301, Section 232 and the reciprocal tariff orders are outside this work.
+- **Duty stops at the base rate.** Additional tariffs, such as those under Section 301 and Section 232, are outside this work.
 
 ## What would come next
 
